@@ -16,5 +16,14 @@ public class Main {
         System.out.println("Rounds: " + RuleConfig.ROUNDS);
         System.out.println("Overshoot multiplier: " + RuleConfig.OVERSHOOT_MULTIPLIER);
         System.out.println("Perfect hit bonus: " + RuleConfig.PERFECT_HIT_BONUS);
+
+
+        Card card1 = new Card("Ace", "Hearts", 11);
+        Card card2 = new Card("King", "Spades", 10);
+
+        System.out.println(card1 + " | Value: " + card1.getValue());
+        System.out.println(card2 + " | Value: " + card2.getValue());
+
+        System.out.println("Is Ace: " + card1.isAce());
     }
 }
