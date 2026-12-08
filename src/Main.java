@@ -11,29 +11,17 @@ public class Main {
         System.out.println("Payload Pursuit");
 
 
-        // Display the rules to verify the configuration.
-        System.out.println("Initial target: " + RuleConfig.INITIAL_TARGET);
-        System.out.println("Rounds: " + RuleConfig.ROUNDS);
-        System.out.println("Overshoot multiplier: " + RuleConfig.OVERSHOOT_MULTIPLIER);
-        System.out.println("Perfect hit bonus: " + RuleConfig.PERFECT_HIT_BONUS);
+        Game game = new Game();
 
+        System.out.println("Undershoot test: "
+                + Scoring.calculateScore(35, 40));
 
-        // Tests deck generation and drawing without replacement.
-        Deck deck = new Deck();
+        System.out.println("Overshoot test: "
+                + Scoring.calculateScore(43, 40));
 
-        System.out.println(" _Deck Testing_");
+        System.out.println("Perfect hit test: "
+                + Scoring.calculateScore(40, 40));
 
-        System.out.println("Initial deck size: "
-                + deck.getRemainingCards());
-
-        for (int i = 0; i < 5; i++) {
-
-            Card card = deck.drawCard();
-
-            System.out.println(card + " | Value: " + card.getValue());
-        }
-
-        System.out.println("Remaining cards: "
-                + deck.getRemainingCards());
+        game.playSingleRound();
     }
 }
