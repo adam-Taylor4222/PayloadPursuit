@@ -18,4 +18,7 @@ public class RuleConfig {
     public static final int BOT_MIN_GUESS = 3;
     public static final int BOT_MAX_GUESS = 7;
     public static final int BOT_SECOND_PLAYER_OFFSET = 1;
+
+    // Ensures both players can draw from the same 52-card deck.
+    public static final int MAX_CARD_GUESS = 26;
 }

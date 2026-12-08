@@ -13,15 +13,6 @@ public class Main {
 
         Game game = new Game();
 
-        System.out.println("Undershoot test: "
-                + Scoring.calculateScore(35, 40));
-
-        System.out.println("Overshoot test: "
-                + Scoring.calculateScore(43, 40));
-
-        System.out.println("Perfect hit test: "
-                + Scoring.calculateScore(40, 40));
-
         game.playSingleRound();
     }
 }
