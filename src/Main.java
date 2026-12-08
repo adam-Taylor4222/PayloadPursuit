@@ -18,12 +18,22 @@ public class Main {
         System.out.println("Perfect hit bonus: " + RuleConfig.PERFECT_HIT_BONUS);
 
 
-        Card card1 = new Card("Ace", "Hearts", 11);
-        Card card2 = new Card("King", "Spades", 10);
+        // Tests deck generation and drawing without replacement.
+        Deck deck = new Deck();
 
-        System.out.println(card1 + " | Value: " + card1.getValue());
-        System.out.println(card2 + " | Value: " + card2.getValue());
+        System.out.println(" _Deck Testing_");
 
-        System.out.println("Is Ace: " + card1.isAce());
+        System.out.println("Initial deck size: "
+                + deck.getRemainingCards());
+
+        for (int i = 0; i < 5; i++) {
+
+            Card card = deck.drawCard();
+
+            System.out.println(card + " | Value: " + card.getValue());
+        }
+
+        System.out.println("Remaining cards: "
+                + deck.getRemainingCards());
     }
 }
