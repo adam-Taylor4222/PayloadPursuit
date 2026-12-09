@@ -6,17 +6,16 @@ public class Game {
     private final Scanner scanner = new Scanner(System.in);
     private final Random random = new Random();
 
-    public void playSingleRound() {
+    public void playMatch() {
 
-        Deck deck = new Deck();
         int target = RuleConfig.INITIAL_TARGET;
 
-        System.out.println("\n _Player Setup_");
+        System.out.println("\n--- Player Setup ---");
 
         String name1 = getValidName("Enter Player 1 name: ");
         String name2 = getValidName("Enter Player 2 name: ");
 
-        // Prevents both players from using the same name.
+        // Prevents duplicate player names within a match.
         while (name1.equalsIgnoreCase(name2)) {
 
             System.out.println("Player names must be unique.");
@@ -27,30 +26,75 @@ public class Game {
         Player player1 = new Player(name1);
         Player player2 = new Player(name2);
 
-        System.out.println("\nCurrent target: " + target);
+        // Randomly selects the starting player for Round 1.
+        boolean player1First = random.nextBoolean();
 
-        // Randomly chooses a player to take turn 1.
-        if (random.nextBoolean()) {
+        for (int round = 1; round <= RuleConfig.ROUNDS; round++) {
 
-            playTurn(player1, deck, target);
-            playTurn(player2, deck, target);
+            // A new deck is generated and shuffled each round.
+            Deck deck = new Deck();
 
-        } else {
 
-            playTurn(player2, deck, target);
-            playTurn(player1, deck, target);
+            System.out.println("Round " + round + " of " + RuleConfig.ROUNDS);
+            System.out.println("Current target: " + target);
+
+
+            int total1;
+            int total2;
+
+            if (player1First) {
+
+                total1 = playTurn(player1, deck, target);
+                total2 = playTurn(player2, deck, target);
+
+            } else {
+
+                total2 = playTurn(player2, deck, target);
+                total1 = playTurn(player1, deck, target);
+            }
+
+            displayScores(player1, player2);
+
+            // Adjusts the target ready for the following round.
+            if (round < RuleConfig.ROUNDS) {
+
+                int newTarget =
+                        Scoring.adjustTarget(target, total1, total2);
+
+                if (newTarget > target) {
+
+                    System.out.println("Both players undershot.");
+                    System.out.println("Target increased to: " + newTarget);
+
+                } else if (newTarget < target) {
+
+                    System.out.println("Both players overshot.");
+                    System.out.println("Target decreased to: " + newTarget);
+
+                } else {
+
+                    System.out.println("Target remains unchanged.");
+                }
+
+                target = newTarget;
+            }
+
+            // Alternates the starting player for the next round.
+            player1First = !player1First;
         }
 
         displayWinner(player1, player2);
     }
 
-    // Reusable turn method shared by both players.
-    private void playTurn(Player player, Deck deck, int target) {
+    // Returns the optimised hand total for target adjustment.
+    private int playTurn(Player player, Deck deck, int target) {
 
-        System.out.println("\n =" + player.getName() + "'s Turn =");
+        System.out.println("\n=" + player.getName() + "'s Turn =");
 
         int guess = getValidGuess(deck.getRemainingCards());
+
         int total = 0;
+        int aceCount = 0;
 
         System.out.println("\nCards drawn:");
 
@@ -58,10 +102,30 @@ public class Game {
 
             Card card = deck.drawCard();
 
-            System.out.println(card + " Value: "
+            System.out.println(card + " | Value: "
                     + card.getValue());
 
             total += card.getValue();
+
+            // Counts Aces to determine alternative totals.
+            if (card.isAce()) {
+                aceCount++;
+            }
+        }
+
+        int originalTotal = total;
+
+        // Optimises the hand without modifying individual card objects.
+        total = Scoring.optimiseAces(total, aceCount, target);
+
+        if (total != originalTotal) {
+
+            int acesReduced = (originalTotal - total) / 10;
+
+            System.out.println("\nAce optimisation applied.");
+            System.out.println("Aces reduced: " + acesReduced);
+            System.out.println("Original total: " + originalTotal);
+            System.out.println("Optimised total: " + total);
         }
 
         int score = Scoring.calculateScore(total, target);
@@ -71,20 +135,39 @@ public class Game {
         System.out.println("\nTarget: " + target);
         System.out.println("Total card value: " + total);
         System.out.println("Round score: " + score);
+        System.out.println("Cumulative score: " + player.getScore());
 
         if (total < target) {
+
             System.out.println("Result: Undershoot");
+
         } else if (total > target) {
+
             System.out.println("Result: Overshoot");
+
         } else {
+
             System.out.println("Result: Perfect Hit!");
         }
+
+        return total;
     }
 
-    // Compares scores because the lowest score wins.
+    private void displayScores(Player player1, Player player2) {
+
+        System.out.println("\n _Current Match Scores_");
+
+        System.out.println(player1.getName() + ": "
+                + player1.getScore());
+
+        System.out.println(player2.getName() + ": "
+                + player2.getScore());
+    }
+
+    // Determines the winner using score across rounds.
     private void displayWinner(Player player1, Player player2) {
 
-        System.out.println("\n _Round Results_");
+        System.out.println("Match Results:");
 
         System.out.println(player1.getName() + ": "
                 + player1.getScore());
@@ -102,11 +185,10 @@ public class Game {
 
         } else {
 
-            System.out.println("The round is a draw!");
+            System.out.println("The match is a draw!");
         }
     }
 
-    // Prevents empty player names.
     private String getValidName(String prompt) {
 
         while (true) {
@@ -125,7 +207,7 @@ public class Game {
 
     private int getValidGuess(int remainingCards) {
 
-        // Enforces a 26 card limit for players.
+        // Enforces the maximum of 26 cards per player.
         int maxGuess = Math.min(
                 RuleConfig.MAX_CARD_GUESS, remainingCards);
 
