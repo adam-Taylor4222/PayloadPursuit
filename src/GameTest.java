@@ -38,5 +38,23 @@ public class GameTest {
 
         System.out.println("Both perfect hits: "
                 + Scoring.adjustTarget(40, 40, 40));
+
+        System.out.println("\n--- Dynamic Array Test ---");
+
+        PlayerList testList = new PlayerList();
+
+        for (int i = 1; i <= 15; i++) {
+
+            testList.add(new Player("TestPlayer" + i));
+        }
+
+        System.out.println("Expected size: 15");
+        System.out.println("Actual size: " + testList.size());
+
+        System.out.println("First player: "
+                + testList.get(0).getName());
+
+        System.out.println("Last player: "
+                + testList.get(14).getName());
     }
 }

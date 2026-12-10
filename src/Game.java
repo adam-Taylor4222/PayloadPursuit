@@ -3,8 +3,16 @@ import java.util.Random;
 
 public class Game {
 
-    private final Scanner scanner = new Scanner(System.in);
+    private final Scanner scanner;
+    private final Leaderboard leaderboard;
     private final Random random = new Random();
+
+    // Shares the input scanner and leaderboard across matches.
+    public Game(Scanner scanner, Leaderboard leaderboard) {
+
+        this.scanner = scanner;
+        this.leaderboard = leaderboard;
+    }
 
     public void playMatch() {
 
@@ -23,8 +31,13 @@ public class Game {
             name2 = getValidName("Enter Player 2 name: ");
         }
 
-        Player player1 = new Player(name1);
-        Player player2 = new Player(name2);
+        // Retrieves existing statistics rather than creating duplicate players.
+        Player player1 = leaderboard.getOrCreatePlayer(name1);
+        Player player2 = leaderboard.getOrCreatePlayer(name2);
+
+        // Reset match scores while retaining historical statistics.
+        player1.resetScore();
+        player2.resetScore();
 
         // Randomly selects the starting player for Round 1.
         boolean player1First = random.nextBoolean();
@@ -164,10 +177,10 @@ public class Game {
                 + player2.getScore());
     }
 
-    // Determines the winner using score across rounds.
+    // Records the match result and displays the overall winner.
     private void displayWinner(Player player1, Player player2) {
 
-        System.out.println("Match Results:");
+        System.out.println("Match Results");
 
         System.out.println(player1.getName() + ": "
                 + player1.getScore());
@@ -177,17 +190,28 @@ public class Game {
 
         if (player1.getScore() < player2.getScore()) {
 
+            player1.recordWin();
+            player2.recordLoss();
+
             System.out.println("Winner: " + player1.getName());
 
         } else if (player2.getScore() < player1.getScore()) {
+
+            player2.recordWin();
+            player1.recordLoss();
 
             System.out.println("Winner: " + player2.getName());
 
         } else {
 
+            player1.recordDraw();
+            player2.recordDraw();
+
             System.out.println("The match is a draw!");
         }
     }
+
+
 
     private String getValidName(String prompt) {
 
