@@ -22,6 +22,19 @@ public class Player {
         return name;
     }
 
+    // Identifies simulated players using the reserved bot naming format.
+    public boolean isBot() {
+
+        for (int i = 1; i <= RuleConfig.BOT_COUNT; i++) {
+
+            if (name.equalsIgnoreCase("BotPlayer" + i)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public int getScore() {
         return score;
     }

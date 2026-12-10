@@ -21,4 +21,11 @@ public class RuleConfig {
 
     // Ensures both players can draw from the same 52-card deck.
     public static final int MAX_CARD_GUESS = 26;
+
+    // Number of available simulated players.
+    public static final int BOT_COUNT = 10;
+
+    // Average card value before Ace optimisation.
+    // Used by the intelligent bot to estimate an appropriate guess.
+    public static final double AVERAGE_CARD_VALUE = 95.0 / 13.0;
 }

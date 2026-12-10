@@ -173,39 +173,7 @@ public class Leaderboard {
             array[left + index] = temp[index];
         }
     }
-    // Temporary demonstration data until simulation is implemented.
-    public void addSamplePlayers() {
 
-        Player alex = getOrCreatePlayer("Alex");
-        Player jordan = getOrCreatePlayer("Jordan");
-        Player sam = getOrCreatePlayer("Sam");
-
-        for (int i = 0; i < 3; i++) {
-
-            alex.recordWin();
-            jordan.recordLoss();
-
-            matchHistory.add(new MatchRecord(
-                    alex.getName(),
-                    jordan.getName(),
-                    15 + i,
-                    25 + i
-            ));
-        }
-
-        for (int i = 0; i < 5; i++) {
-
-            sam.recordWin();
-            alex.recordLoss();
-
-            matchHistory.add(new MatchRecord(
-                    sam.getName(),
-                    alex.getName(),
-                    10 + i,
-                    20 + i
-            ));
-        }
-    }
 
     // Captures the final scores before they are reset
     // at the beginning of another match.

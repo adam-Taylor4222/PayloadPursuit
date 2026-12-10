@@ -7,7 +7,6 @@ public class Game {
     private final Leaderboard leaderboard;
     private final Random random = new Random();
 
-    // Shares the input scanner and leaderboard across matches.
     public Game(Scanner scanner, Leaderboard leaderboard) {
 
         this.scanner = scanner;
@@ -16,127 +15,280 @@ public class Game {
 
     public void playMatch() {
 
-        int target = RuleConfig.INITIAL_TARGET;
+        System.out.println("\nSelect Match Type");
+        System.out.println("1. Human vs Human");
+        System.out.println("2. Human vs Bot");
 
-        System.out.println("\n Player Setup");
+        String choice;
 
-        String name1 = getValidName("Enter Player 1 name: ");
-        String name2 = getValidName("Enter Player 2 name: ");
+        while (true) {
 
-        // Prevents duplicate player names within a match.
-        while (name1.equalsIgnoreCase(name2)) {
+            System.out.print("Select an option: ");
+            choice = scanner.nextLine().trim();
 
-            System.out.println("Player names must be unique.");
+            if (choice.equals("1") || choice.equals("2")) {
+                break;
+            }
 
-            name2 = getValidName("Enter Player 2 name: ");
+            System.out.println("Invalid match type.");
         }
 
-        // Retrieves existing statistics rather than creating duplicate players.
+        String name1 = getValidHumanName("Enter Player 1 name: ");
+        String name2;
+
+        if (choice.equals("1")) {
+
+            name2 = getValidHumanName("Enter Player 2 name: ");
+
+            while (name1.equalsIgnoreCase(name2)) {
+
+                System.out.println("Player names must be unique.");
+
+                name2 = getValidHumanName("Enter Player 2 name: ");
+            }
+
+        } else {
+
+            name2 = "BotPlayer"
+                    + (random.nextInt(RuleConfig.BOT_COUNT) + 1);
+
+            System.out.println("Your opponent is: " + name2);
+        }
+
         Player player1 = leaderboard.getOrCreatePlayer(name1);
         Player player2 = leaderboard.getOrCreatePlayer(name2);
 
-        // Reset match scores while retaining historical statistics.
+        runMatch(player1, player2, false, true);
+    }
+
+    //Shared match engine used by normal gameplay and simulation.
+     //This avoids duplicating the core game rules and ensures
+     //that scoring, Ace optimisation and target adjustment
+     // remain consistent across all game modes.
+     // The simulation flag controls the guessing strategy,
+     //while the detailed flag controls console output.
+    public void runMatch(Player player1, Player player2,
+                         boolean simulation, boolean detailed) {
+
         player1.resetScore();
         player2.resetScore();
 
-        // Randomly selects the starting player for Round 1.
+        int target = RuleConfig.INITIAL_TARGET;
+
         boolean player1First = random.nextBoolean();
+
+        if (detailed) {
+
+            System.out.println("\n" + player1.getName()
+                    + " vs " + player2.getName());
+        }
 
         for (int round = 1; round <= RuleConfig.ROUNDS; round++) {
 
-            // A new deck is generated and shuffled each round.
+            // Each round begins with a fresh shuffled deck.
             Deck deck = new Deck();
 
+            if (detailed) {
 
-            System.out.println("Round " + round + " of " + RuleConfig.ROUNDS);
-            System.out.println("Current target: " + target);
+                System.out.println("\nRound " + round
+                        + " of " + RuleConfig.ROUNDS);
 
+                System.out.println("Current target: " + target);
+            }
 
-            int total1;
-            int total2;
+            Player firstPlayer;
+            Player secondPlayer;
 
             if (player1First) {
 
-                total1 = playTurn(player1, deck, target);
-                total2 = playTurn(player2, deck, target);
+                firstPlayer = player1;
+                secondPlayer = player2;
 
             } else {
 
-                total2 = playTurn(player2, deck, target);
-                total1 = playTurn(player1, deck, target);
+                firstPlayer = player2;
+                secondPlayer = player1;
             }
 
-            displayScores(player1, player2);
+            int firstGuess = chooseGuess(
+                    firstPlayer,
+                    deck,
+                    target,
+                    simulation,
+                    true,
+                    0
+            );
 
-            // Adjusts the target ready for the following round.
+            int firstTotal = playTurn(
+                    firstPlayer,
+                    deck,
+                    target,
+                    firstGuess,
+                    detailed
+            );
+
+            int secondGuess = chooseGuess(
+                    secondPlayer,
+                    deck,
+                    target,
+                    simulation,
+                    false,
+                    firstGuess
+            );
+
+            int secondTotal = playTurn(
+                    secondPlayer,
+                    deck,
+                    target,
+                    secondGuess,
+                    detailed
+            );
+
+            if (detailed) {
+                displayScores(player1, player2);
+            }
+
             if (round < RuleConfig.ROUNDS) {
 
-                int newTarget =
-                        Scoring.adjustTarget(target, total1, total2);
+                int newTarget = Scoring.adjustTarget(
+                        target,
+                        firstTotal,
+                        secondTotal
+                );
 
-                if (newTarget > target) {
+                if (detailed) {
 
-                    System.out.println("Both players undershot.");
-                    System.out.println("Target increased to: " + newTarget);
+                    if (newTarget > target) {
 
-                } else if (newTarget < target) {
+                        System.out.println("Both players undershot.");
+                        System.out.println("Target increased to: "
+                                + newTarget);
 
-                    System.out.println("Both players overshot.");
-                    System.out.println("Target decreased to: " + newTarget);
+                    } else if (newTarget < target) {
 
-                } else {
+                        System.out.println("Both players overshot.");
+                        System.out.println("Target decreased to: "
+                                + newTarget);
 
-                    System.out.println("Target remains unchanged.");
+                    } else {
+
+                        System.out.println("Target remains unchanged.");
+                    }
                 }
 
                 target = newTarget;
             }
 
-            // Alternates the starting player for the next round.
+            // Alternates the starting player every round.
             player1First = !player1First;
         }
 
-        displayWinner(player1, player2);
+        recordResult(player1, player2, detailed);
     }
 
-    // Returns the optimised hand total for target adjustment.
-    private int playTurn(Player player, Deck deck, int target) {
+    //Selects the appropriate guessing strategy depending
+    // on whether the match involves humans or simulation.
+    private int chooseGuess(Player player, Deck deck,
+                            int target, boolean simulation,
+                            boolean goingFirst, int previousGuess) {
 
-        System.out.println("\n=" + player.getName() + "'s Turn =");
+        int maxGuess = Math.min(
+                RuleConfig.MAX_CARD_GUESS,
+                deck.getRemainingCards()
+        );
 
-        int guess = getValidGuess(deck.getRemainingCards());
+        int guess;
+
+        if (simulation) {
+
+            // Mandatory Variant D simulation behaviour.
+            if (goingFirst) {
+
+                guess = random.nextInt(
+                        RuleConfig.BOT_MAX_GUESS
+                                - RuleConfig.BOT_MIN_GUESS + 1
+                ) + RuleConfig.BOT_MIN_GUESS;
+
+            } else {
+
+                guess = previousGuess
+                        + RuleConfig.BOT_SECOND_PLAYER_OFFSET;
+            }
+
+        } else if (player.isBot()) {
+
+            guess = calculateIntelligentGuess(target);
+
+        } else {
+
+            System.out.println("\n" + player.getName() + "'s Turn");
+
+            return getValidGuess(deck.getRemainingCards());
+        }
+
+        // Ensures all automated guesses remain within legal limits.
+        return Math.max(1, Math.min(guess, maxGuess));
+    }
+
+    //Intelligent bot strategy for human versus bot matches.
+    // The target is divided by the average card value to
+    //estimate the number of cards needed to reach it.
+    // This heuristic allows the bot to adapt as the target
+    // changes rather than relying entirely on random guesses.
+    // However, it cannot guarantee an optimal result because
+    // the actual card order is unknown.
+    public static int calculateIntelligentGuess(int target) {
+
+        int guess = (int) Math.round(
+                target / RuleConfig.AVERAGE_CARD_VALUE
+        );
+
+        return Math.max(1,
+                Math.min(guess, RuleConfig.MAX_CARD_GUESS));
+    }
+
+    // Shared card drawing and scoring logic for humans and bots.
+    private int playTurn(Player player, Deck deck,
+                         int target, int guess, boolean detailed) {
 
         int total = 0;
         int aceCount = 0;
 
-        System.out.println("\nCards drawn:");
+        if (detailed) {
+
+            System.out.println("\n" + player.getName()
+                    + " draws " + guess + " cards.");
+
+            System.out.println("Cards drawn:");
+        }
 
         for (int i = 0; i < guess; i++) {
 
             Card card = deck.drawCard();
 
-            System.out.println(card + " | Value: "
-                    + card.getValue());
-
             total += card.getValue();
 
-            // Counts Aces to determine alternative totals.
             if (card.isAce()) {
                 aceCount++;
+            }
+
+            if (detailed) {
+
+                System.out.println(card + " | Value: "
+                        + card.getValue());
             }
         }
 
         int originalTotal = total;
 
-        // Optimises the hand without modifying individual card objects.
         total = Scoring.optimiseAces(total, aceCount, target);
 
-        if (total != originalTotal) {
+        if (detailed && total != originalTotal) {
 
-            int acesReduced = (originalTotal - total) / 10;
+            System.out.println("Ace optimisation applied.");
+            System.out.println("Aces reduced: "
+                    + (originalTotal - total) / 10);
 
-            System.out.println("\nAce optimisation applied.");
-            System.out.println("Aces reduced: " + acesReduced);
             System.out.println("Original total: " + originalTotal);
             System.out.println("Optimised total: " + total);
         }
@@ -145,22 +297,26 @@ public class Game {
 
         player.addScore(score);
 
-        System.out.println("\nTarget: " + target);
-        System.out.println("Total card value: " + total);
-        System.out.println("Round score: " + score);
-        System.out.println("Cumulative score: " + player.getScore());
+        if (detailed) {
 
-        if (total < target) {
+            System.out.println("Target: " + target);
+            System.out.println("Total card value: " + total);
+            System.out.println("Round score: " + score);
+            System.out.println("Cumulative score: "
+                    + player.getScore());
 
-            System.out.println("Result: Undershoot");
+            if (total < target) {
 
-        } else if (total > target) {
+                System.out.println("Result: Undershoot");
 
-            System.out.println("Result: Overshoot");
+            } else if (total > target) {
 
-        } else {
+                System.out.println("Result: Overshoot");
 
-            System.out.println("Result: Perfect Hit!");
+            } else {
+
+                System.out.println("Result: Perfect Hit!");
+            }
         }
 
         return total;
@@ -168,7 +324,7 @@ public class Game {
 
     private void displayScores(Player player1, Player player2) {
 
-        System.out.println("\n _Current Match Scores_");
+        System.out.println("\nCurrent Match Scores");
 
         System.out.println(player1.getName() + ": "
                 + player1.getScore());
@@ -177,45 +333,55 @@ public class Game {
                 + player2.getScore());
     }
 
-    // Records the match result and displays the overall winner.
-    private void displayWinner(Player player1, Player player2) {
+    //Updates statistics and match history in both normal and simulated matches,
+    // regardless of output mode.
+    private void recordResult(Player player1, Player player2,
+                              boolean detailed) {
 
-        System.out.println("Match Results");
+        if (detailed) {
 
-        System.out.println(player1.getName() + ": "
-                + player1.getScore());
+            System.out.println("\nMatch Results");
 
-        System.out.println(player2.getName() + ": "
-                + player2.getScore());
+            System.out.println(player1.getName() + ": "
+                    + player1.getScore());
+
+            System.out.println(player2.getName() + ": "
+                    + player2.getScore());
+        }
 
         if (player1.getScore() < player2.getScore()) {
 
             player1.recordWin();
             player2.recordLoss();
 
-            System.out.println("Winner: " + player1.getName());
+            if (detailed) {
+                System.out.println("Winner: " + player1.getName());
+            }
 
         } else if (player2.getScore() < player1.getScore()) {
 
             player2.recordWin();
             player1.recordLoss();
 
-            System.out.println("Winner: " + player2.getName());
+            if (detailed) {
+                System.out.println("Winner: " + player2.getName());
+            }
 
         } else {
 
             player1.recordDraw();
             player2.recordDraw();
 
-            System.out.println("The match is a draw!");
+            if (detailed) {
+                System.out.println("The match is a draw!");
+            }
         }
-        // Saves the completed match to the shared match history.
+
         leaderboard.recordMatch(player1, player2);
     }
 
-
-
-    private String getValidName(String prompt) {
+    // Prevents empty names and reserves bot names for simulation.
+    private String getValidHumanName(String prompt) {
 
         while (true) {
 
@@ -223,19 +389,27 @@ public class Game {
 
             String name = scanner.nextLine().trim();
 
-            if (!name.isEmpty()) {
+            if (name.isEmpty()) {
+
+                System.out.println("Name cannot be empty.");
+
+            } else if (new Player(name).isBot()) {
+
+                System.out.println("This name is reserved for bots.");
+
+            } else {
+
                 return name;
             }
-
-            System.out.println("Name cannot be empty.");
         }
     }
 
     private int getValidGuess(int remainingCards) {
 
-        // Enforces the maximum of 26 cards per player.
         int maxGuess = Math.min(
-                RuleConfig.MAX_CARD_GUESS, remainingCards);
+                RuleConfig.MAX_CARD_GUESS,
+                remainingCards
+        );
 
         while (true) {
 

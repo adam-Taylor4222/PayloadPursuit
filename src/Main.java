@@ -15,9 +15,10 @@ public class Main {
         // history throughout the current program execution.
         Leaderboard leaderboard = new Leaderboard();
 
-        leaderboard.addSamplePlayers();
 
         Game game = new Game(scanner, leaderboard);
+        Simulation simulation = new Simulation(
+                scanner, leaderboard, game);
 
         boolean running = true;
 
@@ -27,6 +28,7 @@ public class Main {
 
             System.out.println("1. Play Match");
             System.out.println("2. View Leaderboard");
+            System.out.println("3. Run a Simulation");
             System.out.println("4. Compare Two Players");
             System.out.println("5. Search Player History");
             System.out.println("6. List Players with > X Match Wins");
@@ -44,6 +46,10 @@ public class Main {
 
                 case "2":
                     leaderboard.displayLeaderboard();
+                    break;
+
+                case "3":
+                    simulation.runSimulation();
                     break;
 
                 case "4":
