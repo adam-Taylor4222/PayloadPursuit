@@ -107,6 +107,8 @@ public class Leaderboard {
 
             System.out.println("No detailed match records available.");
         }
+        // Displays additional statistics calculated from match history.
+        displayPlayerPerformance(player.getName());
     }
 
     // Merge sort was chosen because it guarantees O(n log n)time complexity,
@@ -324,5 +326,75 @@ public class Leaderboard {
 
             System.out.println("No players meet this requirement.");
         }
+    }
+    //Calculates player performance statistics using historical
+    // match records rather than storing duplicate information.
+    //A single linear traversal is used to calculate the lowest,
+    // highest, average and most recent match scores
+    //This provides O(n) time complexity and O(1) auxiliary
+    // space complexity, where n is the total number of matches.
+    public void displayPlayerPerformance(String name) {
+
+        int bestScore = Integer.MAX_VALUE;
+        int worstScore = Integer.MIN_VALUE;
+
+        long totalScore = 0;
+
+        int matchCount = 0;
+        int recentScore = 0;
+
+        for (int i = 0; i < matchHistory.size(); i++) {
+
+            MatchRecord record = matchHistory.get(i);
+
+            int score;
+
+            // Retrieves the correct score regardless of player order.
+            if (record.getPlayer1Name().equalsIgnoreCase(name)) {
+
+                score = record.getPlayer1Score();
+
+            } else if (record.getPlayer2Name().equalsIgnoreCase(name)) {
+
+                score = record.getPlayer2Score();
+
+            } else {
+
+                continue;
+            }
+
+            // A lower score represents better performance.
+            if (score < bestScore) {
+                bestScore = score;
+            }
+
+            if (score > worstScore) {
+                worstScore = score;
+            }
+
+            totalScore += score;
+            matchCount++;
+            recentScore = score;
+        }
+
+        // Prevents division by zero when no matches exist.
+        if (matchCount == 0) {
+
+            System.out.println("No performance data available.");
+            return;
+        }
+
+        double averageScore = (double) totalScore / matchCount;
+
+        System.out.println("\nPlayer Performance");
+
+        System.out.println("Personal best score: " + bestScore);
+
+        System.out.println("Highest match score: " + worstScore);
+
+        System.out.printf("Average match score: %.2f%n",
+                averageScore);
+
+        System.out.println("Most recent score: " + recentScore);
     }
 }

@@ -29,6 +29,9 @@ public class Simulation {
         System.out.println("\nRunning " + matchCount
                 + " simulated matches...");
 
+        // Records the starting time before executing simulated matches.
+        long startTime = System.nanoTime();
+
         for (int i = 0; i < matchCount; i++) {
 
             int bot1Number =
@@ -64,6 +67,20 @@ public class Simulation {
             }
         }
 
+        // Calculates the elapsed simulation time.
+        long endTime = System.nanoTime();
+
+        long elapsedTime = endTime - startTime;
+
+        double elapsedSeconds = elapsedTime / 1_000_000_000.0;
+
+        // Calculates simulation throughput in matches per second.
+        double matchesPerSecond = 0;
+
+        if (elapsedSeconds > 0) {
+            matchesPerSecond = matchCount / elapsedSeconds;
+        }
+
         System.out.println("\nSimulation Complete");
 
         System.out.println("Matches simulated: " + matchCount);
@@ -75,6 +92,12 @@ public class Simulation {
                 + (matchCount - draws));
 
         System.out.println("Draws: " + draws);
+
+        System.out.printf("Execution time: %.6f seconds%n",
+                elapsedSeconds);
+
+        System.out.printf("Matches per second: %.2f%n",
+                matchesPerSecond);
 
         System.out.println("Leaderboard and match history updated.");
     }
