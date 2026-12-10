@@ -18,7 +18,7 @@ public class Game {
 
         int target = RuleConfig.INITIAL_TARGET;
 
-        System.out.println("\n--- Player Setup ---");
+        System.out.println("\n Player Setup");
 
         String name1 = getValidName("Enter Player 1 name: ");
         String name2 = getValidName("Enter Player 2 name: ");
@@ -209,6 +209,8 @@ public class Game {
 
             System.out.println("The match is a draw!");
         }
+        // Saves the completed match to the shared match history.
+        leaderboard.recordMatch(player1, player2);
     }
 
 

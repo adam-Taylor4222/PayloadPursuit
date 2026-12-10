@@ -11,11 +11,10 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
-        // These objects are created outside the menu loop
-        // so player statistics remain available between matches.
+        // These objects retain player statistics and match
+        // history throughout the current program execution.
         Leaderboard leaderboard = new Leaderboard();
 
-        // Temporary sample players for leaderboard testing.
         leaderboard.addSamplePlayers();
 
         Game game = new Game(scanner, leaderboard);
@@ -24,11 +23,13 @@ public class Main {
 
         while (running) {
 
-            System.out.println("Payload Pursuit");
+            System.out.println("\nPayload Pursuit");
 
             System.out.println("1. Play Match");
             System.out.println("2. View Leaderboard");
+            System.out.println("4. Compare Two Players");
             System.out.println("5. Search Player History");
+            System.out.println("6. List Players with > X Match Wins");
             System.out.println("7. Exit");
 
             System.out.print("Select an option: ");
@@ -45,15 +46,34 @@ public class Main {
                     leaderboard.displayLeaderboard();
                     break;
 
-                case "5":
-                    System.out.print("Enter player name: ");
+                case "4":
 
+                    System.out.print("Enter first player name: ");
+                    String name1 = scanner.nextLine().trim();
+
+                    System.out.print("Enter second player name: ");
+                    String name2 = scanner.nextLine().trim();
+
+                    leaderboard.comparePlayers(name1, name2);
+                    break;
+
+                case "5":
+
+                    System.out.print("Enter player name: ");
                     String name = scanner.nextLine().trim();
 
                     leaderboard.displayPlayerHistory(name);
                     break;
 
+                case "6":
+
+                    int minimumWins = getValidMinimumWins(scanner);
+
+                    leaderboard.displayPlayersAboveWins(minimumWins);
+                    break;
+
                 case "7":
+
                     running = false;
                     System.out.println("Thank you for playing!");
                     break;
@@ -63,7 +83,33 @@ public class Main {
             }
         }
 
-        // Closes the scanner only when the application exits.
         scanner.close();
+    }
+
+    // Validates the minimum win threshold before filtering.
+    private static int getValidMinimumWins(Scanner scanner) {
+
+        while (true) {
+
+            System.out.print("Enter win threshold: ");
+
+            String input = scanner.nextLine().trim();
+
+            try {
+
+                int minimumWins = Integer.parseInt(input);
+
+                if (minimumWins >= 0) {
+
+                    return minimumWins;
+                }
+
+                System.out.println("Enter a non-negative number.");
+
+            } catch (NumberFormatException e) {
+
+                System.out.println("Enter a valid whole number.");
+            }
+        }
     }
 }

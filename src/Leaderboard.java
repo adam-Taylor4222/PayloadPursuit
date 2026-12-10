@@ -1,6 +1,10 @@
 public class Leaderboard {
 
+    // Stores registered players and their overall statistics.
     private final PlayerList players = new PlayerList();
+
+    // Stores individual completed match records.
+    private final MatchHistory matchHistory = new MatchHistory();
 
     // Uses linear search to locate an existing player by name.
     public Player findPlayer(String name) {
@@ -83,6 +87,26 @@ public class Leaderboard {
 
         System.out.printf("Win percentage: %.2f%%%n",
                 player.getWinPercentage());
+        System.out.println("\nPrevious Matches:");
+
+        boolean found = false;
+
+// Linear search identifies every match involving this player.
+        for (int i = 0; i < matchHistory.size(); i++) {
+
+            MatchRecord record = matchHistory.get(i);
+
+            if (record.containsPlayer(player.getName())) {
+
+                System.out.println(record);
+                found = true;
+            }
+        }
+
+        if (!found) {
+
+            System.out.println("No detailed match records available.");
+        }
     }
 
     // Merge sort was chosen because it guarantees O(n log n)time complexity,
@@ -152,20 +176,185 @@ public class Leaderboard {
     // Temporary demonstration data until simulation is implemented.
     public void addSamplePlayers() {
 
-        Player player1 = getOrCreatePlayer("Alex");
-        Player player2 = getOrCreatePlayer("Jordan");
-        Player player3 = getOrCreatePlayer("Sam");
+        Player alex = getOrCreatePlayer("Alex");
+        Player jordan = getOrCreatePlayer("Jordan");
+        Player sam = getOrCreatePlayer("Sam");
 
         for (int i = 0; i < 3; i++) {
 
-            player1.recordWin();
-            player2.recordLoss();
+            alex.recordWin();
+            jordan.recordLoss();
+
+            matchHistory.add(new MatchRecord(
+                    alex.getName(),
+                    jordan.getName(),
+                    15 + i,
+                    25 + i
+            ));
         }
 
         for (int i = 0; i < 5; i++) {
 
-            player3.recordWin();
-            player1.recordLoss();
+            sam.recordWin();
+            alex.recordLoss();
+
+            matchHistory.add(new MatchRecord(
+                    sam.getName(),
+                    alex.getName(),
+                    10 + i,
+                    20 + i
+            ));
+        }
+    }
+
+    // Captures the final scores before they are reset
+    // at the beginning of another match.
+    public void recordMatch(Player player1, Player player2) {
+
+        MatchRecord record = new MatchRecord(
+                player1.getName(),
+                player2.getName(),
+                player1.getScore(),
+                player2.getScore()
+        );
+
+        matchHistory.add(record);
+    }
+    public void comparePlayers(String name1, String name2) {
+
+        Player player1 = findPlayer(name1);
+        Player player2 = findPlayer(name2);
+
+        if (player1 == null || player2 == null) {
+
+            System.out.println("One or both players were not found.");
+            return;
+        }
+
+        if (player1 == player2) {
+
+            System.out.println("Please select two different players.");
+            return;
+        }
+
+        System.out.println("\nPlayer Comparison");
+
+        System.out.printf("%-20s %-15s %-15s%n",
+                "Statistic",
+                player1.getName(),
+                player2.getName());
+
+        System.out.printf("%-20s %-15d %-15d%n",
+                "Matches Played",
+                player1.getMatchesPlayed(),
+                player2.getMatchesPlayed());
+
+        System.out.printf("%-20s %-15d %-15d%n",
+                "Wins",
+                player1.getWins(),
+                player2.getWins());
+
+        System.out.printf("%-20s %-15d %-15d%n",
+                "Losses",
+                player1.getLosses(),
+                player2.getLosses());
+
+        System.out.printf("%-20s %-15d %-15d%n",
+                "Draws",
+                player1.getDraws(),
+                player2.getDraws());
+
+        System.out.printf("%-20s %-15.2f %-15.2f%n",
+                "Win Percentage (%)",
+                player1.getWinPercentage(),
+                player2.getWinPercentage());
+
+        displayHeadToHead(player1, player2);
+    }
+    // Calculates statistics from matches involving both players.
+    private void displayHeadToHead(Player player1, Player player2) {
+
+        int player1Wins = 0;
+        int player2Wins = 0;
+        int draws = 0;
+
+        System.out.println("\n Head-2-Head");
+
+        for (int i = 0; i < matchHistory.size(); i++) {
+
+            MatchRecord record = matchHistory.get(i);
+
+            if (record.isBetween(player1.getName(),
+                    player2.getName())) {
+
+                System.out.println(record);
+
+                String winner = record.getWinner();
+
+                if (winner == null) {
+
+                    draws++;
+
+                } else if (winner.equalsIgnoreCase(
+                        player1.getName())) {
+
+                    player1Wins++;
+
+                } else {
+
+                    player2Wins++;
+                }
+            }
+        }
+
+        int totalMatches = player1Wins + player2Wins + draws;
+
+        if (totalMatches == 0) {
+
+            System.out.println("These players have no recorded matches.");
+            return;
+        }
+
+        System.out.println("\nMatches against each other: "
+                + totalMatches);
+
+        System.out.println(player1.getName() + " wins: "
+                + player1Wins);
+
+        System.out.println(player2.getName() + " wins: "
+                + player2Wins);
+
+        System.out.println("Draws: " + draws);
+    }
+    public void displayPlayersAboveWins(int minimumWins) {
+
+        Player[] sortedPlayers = players.toArray();
+
+        // Reuses merge sort so filtered results remain
+        // ordered from the highest to lowest win count.
+        mergeSort(sortedPlayers, 0, sortedPlayers.length - 1);
+
+        System.out.println("\n Players With More Than "
+                + minimumWins + " Wins");
+
+        boolean found = false;
+
+        for (int i = 0; i < sortedPlayers.length; i++) {
+
+            Player player = sortedPlayers[i];
+
+            if (player.getWins() > minimumWins) {
+
+                System.out.println(player.getName()
+                        + " | Wins: " + player.getWins());
+
+                found = true;
+            }
+        }
+
+        if (!found) {
+
+            System.out.println("No players meet this requirement.");
         }
     }
 }
